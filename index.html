@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>訂單查詢系統 - Glassmorphism Order Lookup</title>
+  <meta name="description" content="極致玻璃擬物風訂單查詢系統，輕鬆串接 n8n Webhook 實時查詢訂單細節。">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Dynamic Glowing Orbs Background -->
+  <div class="bg-glow-container">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Main Application Container -->
+  <main class="app-container">
+    
+    <!-- Top Header Section -->
+    <header class="header">
+      <div class="header-badge">
+        <span id="apiStatusBadge">⚡ n8n Webhook 直連中</span>
+      </div>
+      <h1 class="title">訂單查詢系統</h1>
+      <p class="subtitle">輸入訂單編號、姓名或手機號碼，即時掌握您的商品配送與明細</p>
+    </header>
+
+    <!-- Glassmorphism Search Panel -->
+    <section class="glass-panel search-card">
+      <form id="searchForm" class="search-form">
+        <div class="input-wrapper">
+          <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+          </svg>
+          <input 
+            type="text" 
+            id="searchInput" 
+            class="search-input" 
+            placeholder="請輸入訂單編號 (如 ORD-2026-001) / 姓名 / 手機號碼..." 
+            autocomplete="off"
+            required
+          >
+          <button type="button" id="clearBtn" class="clear-btn" title="清空輸入">
+            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+        <button type="submit" class="search-btn">
+          <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+          </svg>
+          查詢訂單
+        </button>
+      </form>
+
+      <!-- Quick Search Tags & Config Controls -->
+      <div class="search-meta-bar">
+        <div class="quick-tags">
+          <span>快速範例：</span>
+          <button class="tag" onclick="quickSearch('ORD-2026-001')">ORD-2026-001</button>
+          <button class="tag" onclick="quickSearch('林培哲')">林培哲</button>
+          <button class="tag" onclick="quickSearch('0921-887-517')">0921-887-517</button>
+        </div>
+        <div class="config-controls">
+          <button id="configBtn" class="config-btn" title="API與模式設定">
+            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+            </svg>
+            API / 模式設定
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Summary Bar -->
+    <div id="summaryBar" class="results-summary" style="display: none;">
+      <div class="summary-text">
+        共找到 <span id="orderCount" class="summary-count">0</span> 筆相關訂單
+      </div>
+      <div class="stats-badges">
+        <div class="stat-badge">商品總數：<strong id="totalItems">0 件</strong></div>
+        <div class="stat-badge">總計金額：<strong id="totalAmount">$0</strong></div>
+      </div>
+    </div>
+
+    <!-- Dynamic Orders Output Area -->
+    <div id="ordersContainer" class="orders-list">
+      <!-- Default Initial State -->
+      <div class="glass-panel state-box">
+        <svg class="state-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+        </svg>
+        <div class="state-title">開始查詢您的訂單</div>
+        <div class="state-desc">請在上方搜尋框輸入「訂單編號」（如 ORD-2026-001）、「購買人姓名」或「手機號碼」即可獲得完整明細。</div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Modal for API Settings -->
+  <div id="configModal" class="modal-overlay">
+    <div class="glass-panel modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">系統與 API 連線設定</h3>
+        <button id="closeModalBtn" class="modal-close">&times;</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="webhookUrlInput">n8n Webhook Endpoint URL</label>
+        <input 
+          type="text" 
+          id="webhookUrlInput" 
+          class="form-input" 
+          placeholder="https://your-n8n.com/webhook/..." 
+        >
+        <div style="font-size: 0.78rem; color: #94a3b8; margin-top: 6px;">
+          提示：若在 n8n 編輯模式下測試，請留 `/webhook-test/`；上線啟用工作流後可轉為 `/webhook/`。
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">資料模式切換</label>
+        <div class="mode-toggle-group">
+          <div id="toggleLiveMode" class="toggle-opt active">🟢 n8n 直連 Webhook</div>
+          <div id="toggleDemoMode" class="toggle-opt">🧪 Demo 模擬資料</div>
+        </div>
+      </div>
+      <div style="margin-top: 24px; text-align: right;">
+        <button id="saveConfigBtn" class="search-btn" style="height: 42px; width: 100%; justify-content: center;">儲存設定</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
